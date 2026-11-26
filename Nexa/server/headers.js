@@ -33,7 +33,9 @@ const loginCsp = (nonce) =>
   [
     "default-src 'none'",
     `script-src 'nonce-${nonce}'`,
-    `style-src 'nonce-${nonce}'`,
+    // Fonte Poppins do Google Fonts (como na página de login original)
+    `style-src 'nonce-${nonce}' https://fonts.googleapis.com`,
+    'font-src https://fonts.gstatic.com',
     "img-src 'self'",
     "form-action 'self'",
     "base-uri 'none'",

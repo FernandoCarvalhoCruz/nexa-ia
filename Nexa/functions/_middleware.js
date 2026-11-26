@@ -6,6 +6,8 @@ import {
   COOKIE,
   MAX_PASS_LEN,
   MAX_USER_LEN,
+  SESSION_TTL_S,
+  SHORT_TTL_S,
   b64url,
   burnTime,
   clearCookie,
@@ -20,7 +22,7 @@ import {
   verifyPassword
 } from '../server/auth.js'
 import { secure } from '../server/headers.js'
-import { loginPage } from '../server/loginPage.js'
+import { LOGIN_BG, loginPage } from '../server/loginPage.js'
 
 const USER_RE = /^[A-Za-z0-9._@-]{1,64}$/
 const MAX_BODY = 2048
@@ -97,7 +99,10 @@ async function handleLogin(request, env, url) {
     password.length >= 1 &&
     password.length <= MAX_PASS_LEN &&
     form.getAll('username').length === 1 &&
-    form.getAll('password').length === 1
+    form.getAll('password').length === 1 &&
+    form.getAll('remember').length <= 1 &&
+    [null, 'on'].includes(form.get('remember'))
+  const remember = form.get('remember') === 'on'
 
   const limitUser = validShape ? username : 'invalid'
   if (await isLocked(env.LOGIN_LIMITS, ip, limitUser)) {
@@ -125,9 +130,10 @@ async function handleLogin(request, env, url) {
   }
 
   await clearFailures(env.LOGIN_LIMITS, ip, username)
-  const token = await createSession(env.SESSION_SECRET, env.AUTH_USERNAME)
-  console.log(JSON.stringify({ event: 'login_ok', ip }))
-  return redirect('/', { 'Set-Cookie': sessionCookie(token) })
+  const ttl = remember ? SESSION_TTL_S : SHORT_TTL_S
+  const token = await createSession(env.SESSION_SECRET, env.AUTH_USERNAME, Date.now(), ttl)
+  console.log(JSON.stringify({ event: 'login_ok', ip, remember }))
+  return redirect('/', { 'Set-Cookie': sessionCookie(token, remember) })
 }
 
 export async function onRequest(context) {
@@ -142,6 +148,13 @@ export async function onRequest(context) {
   }
 
   // ---- rotas públicas ----
+  // Só a imagem de fundo da tela de login (caminho exato, só leitura)
+  if (url.pathname === LOGIN_BG) {
+    if (method !== 'GET' && method !== 'HEAD') return plain(405, 'Method Not Allowed')
+    const res = await next()
+    return secure(res, { cache: res.status === 200 ? 'public, max-age=86400' : 'no-store' })
+  }
+
   if (url.pathname === '/login') {
     if (method === 'POST') {
       try {

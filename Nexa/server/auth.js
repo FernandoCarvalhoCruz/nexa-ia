@@ -10,7 +10,8 @@
 const enc = new TextEncoder()
 
 export const COOKIE = '__Host-nexa_session'
-export const SESSION_TTL_S = 7 * 24 * 3600 // 7 dias
+export const SESSION_TTL_S = 7 * 24 * 3600 // "Remember me" marcado: 7 dias
+export const SHORT_TTL_S = 12 * 3600 // sem "Remember me": até fechar o navegador (máx. 12h)
 export const MAX_USER_LEN = 64
 export const MAX_PASS_LEN = 256
 
@@ -93,11 +94,11 @@ async function hmacKey(secret) {
   ])
 }
 
-export async function createSession(secret, user, now = Date.now()) {
+export async function createSession(secret, user, now = Date.now(), ttl = SESSION_TTL_S) {
   const payload = {
     sub: user,
     iat: Math.floor(now / 1000),
-    exp: Math.floor(now / 1000) + SESSION_TTL_S,
+    exp: Math.floor(now / 1000) + ttl,
     jti: b64url(crypto.getRandomValues(new Uint8Array(12)))
   }
   const body = b64url(enc.encode(JSON.stringify(payload)))
@@ -125,8 +126,10 @@ export async function readSession(secret, token, now = Date.now()) {
   return payload
 }
 
-export function sessionCookie(token) {
-  return `${COOKIE}=${token}; Path=/; Max-Age=${SESSION_TTL_S}; HttpOnly; Secure; SameSite=Strict`
+// persistent=false → cookie de sessão (some ao fechar o navegador)
+export function sessionCookie(token, persistent = true) {
+  const age = persistent ? `; Max-Age=${SESSION_TTL_S}` : ''
+  return `${COOKIE}=${token}; Path=/${age}; HttpOnly; Secure; SameSite=Strict`
 }
 
 export function clearCookie() {

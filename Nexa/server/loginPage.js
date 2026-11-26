@@ -1,6 +1,13 @@
-// Página de login (HTML gerado no servidor). Sem dados do usuário na página:
-// as mensagens são fixas, então não há como injetar HTML/JS (XSS).
-// O script e o CSS usam um "nonce" sorteado a cada resposta (exigido pelo CSP).
+// Página de login (HTML gerado no servidor), com o visual do projeto
+// "Login-Page---With-javaScript": fundo das montanhas, cartão de vidro,
+// fonte Poppins e botão branco arredondado.
+//
+// Do projeto antigo veio SÓ o visual. A lógica antiga guardava usuário e
+// senha em texto no localStorage — aqui quem confere é o servidor.
+// As mensagens são fixas (sem dados do usuário na página), então não há XSS.
+// Script e CSS inline usam um "nonce" sorteado a cada resposta (exigido pelo CSP).
+
+export const LOGIN_BG = '/auth/login-bg.jpg'
 
 const MESSAGES = {
   invalid: 'Invalid username or password.',
@@ -19,44 +26,68 @@ export function loginPage({ nonce, message = '' }) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Nexa · Sign in</title>
+<title>Nexa · Login</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap">
 <style nonce="${nonce}">
-  :root { color-scheme: dark; }
-  * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 16px;
-    background: #0b0d14; color: #f3f4f8; font-family: Inter, -apple-system, 'Segoe UI', sans-serif; }
-  .card { width: 100%; max-width: 380px; background: #12141f; border: 1px solid #232636;
-    border-radius: 18px; padding: 32px 28px; }
-  .logo { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 700; margin-bottom: 6px; }
-  .mark { width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(135deg, #5b5bf0, #8b5cf6); }
-  p.sub { color: #8890a4; font-size: 14px; margin: 0 0 24px; }
-  label { display: block; font-size: 13px; color: #aeb3c4; margin: 14px 0 6px; }
-  input { width: 100%; padding: 11px 13px; border-radius: 10px; border: 1px solid #2a2d3d;
-    background: #0d0f18; color: #f3f4f8; font: inherit; font-size: 15px; outline: none; }
-  input:focus { border-color: #4f7dff; }
-  input[aria-invalid="true"] { border-color: #ff5c72; }
-  button { width: 100%; margin-top: 22px; padding: 12px; border: 0; border-radius: 10px; cursor: pointer;
-    font: inherit; font-weight: 600; color: #fff; background: linear-gradient(135deg, #5b5bf0, #8b5cf6); }
-  button[disabled] { opacity: .6; cursor: progress; }
-  .msg { font-size: 13.5px; padding: 10px 12px; border-radius: 10px; margin-bottom: 4px; }
-  .msg.err { background: rgba(255, 92, 114, .12); color: #ff8a9a; }
-  .msg.info { background: rgba(79, 125, 255, .12); color: #9fb7ff; }
-  .hint { color: #ff8a9a; font-size: 12.5px; min-height: 18px; margin-top: 6px; }
+  * { padding: 0; margin: 0; box-sizing: border-box; font-family: "Poppins", sans-serif; }
+  body {
+    display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 16px;
+    background: #1c2a33 url(${LOGIN_BG}) no-repeat center / cover;
+  }
+  .wrapper {
+    width: 100%; max-width: 350px; background-color: transparent;
+    border: 2px solid rgba(255, 255, 255, 0.2); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.2); color: #fff; border-radius: 20px; padding: 30px 40px;
+  }
+  .wrapper h1 { font-size: 36px; text-align: center; }
+  .brand { text-align: center; font-size: 13px; letter-spacing: .2em; text-transform: uppercase; opacity: .85; margin-bottom: 4px; }
+  .wrapper .input-box { width: 100%; height: 50px; margin: 30px 0; }
+  .input-box input {
+    width: 100%; height: 100%; background: transparent; outline: none;
+    border: 2px solid rgba(255, 255, 255, 0.2); border-radius: 40px; color: #fff; padding: 20px; font-size: 15px;
+  }
+  .input-box input::placeholder { color: #fff; }
+  .input-box input:focus { border-color: rgba(255, 255, 255, 0.6); }
+  .input-box input[aria-invalid="true"] { border-color: #ff8a9a; }
+  .wrapper .remember { display: flex; font-size: 14px; margin: -15px 0 15px; }
+  .remember label { cursor: pointer; }
+  .remember label input { accent-color: #fff; margin-right: 3px; }
+  .wrapper .btn {
+    width: 100%; height: 45px; background: #fff; border: none; outline: none; border-radius: 40px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, .1); cursor: pointer; font-size: 16px; color: #333; font-weight: 600;
+  }
+  .wrapper .btn[disabled] { opacity: .7; cursor: progress; }
+  .msg { margin-top: 18px; font-size: 13.5px; text-align: center; padding: 8px 12px; border-radius: 40px;
+    background: rgba(0, 0, 0, .25); }
+  .msg.err { color: #ffd0d6; }
+  .msg.info { color: #e6f0ff; }
+  .hint { color: #ffd0d6; font-size: 13px; text-align: center; min-height: 20px; margin-top: 10px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
 </head>
 <body>
-<main class="card">
-  <div class="logo"><span class="mark" aria-hidden="true"></span>Nexa</div>
-  <p class="sub">Sign in to your dashboard</p>
-  ${msg ? `<div class="msg ${isInfo ? 'info' : 'err'}" role="alert">${msg}</div>` : ''}
+<main class="wrapper">
+  <p class="brand">Nexa</p>
+  <h1>Login</h1>
+  ${msg ? `<p class="msg ${isInfo ? 'info' : 'err'}" role="alert">${msg}</p>` : ''}
   <form method="post" action="/login" id="f" novalidate autocomplete="on">
-    <label for="u">Username</label>
-    <input id="u" name="username" type="text" autocomplete="username" required
-      maxlength="64" pattern="[A-Za-z0-9._@\\-]{1,64}" autocapitalize="none" spellcheck="false" autofocus>
-    <label for="p">Password</label>
-    <input id="p" name="password" type="password" autocomplete="current-password" required maxlength="256">
-    <div class="hint" id="hint" aria-live="polite"></div>
-    <button type="submit" id="b">Sign in</button>
+    <div class="input-box">
+      <label class="sr-only" for="u">Username</label>
+      <input id="u" name="username" type="text" placeholder="Username" autocomplete="username" required
+        maxlength="64" autocapitalize="none" spellcheck="false" autofocus>
+    </div>
+    <div class="input-box">
+      <label class="sr-only" for="p">Password</label>
+      <input id="p" name="password" type="password" placeholder="Password" autocomplete="current-password"
+        required maxlength="256">
+    </div>
+    <div class="remember">
+      <label><input type="checkbox" name="remember" value="on"> Remember me</label>
+    </div>
+    <button type="submit" class="btn" id="b">Login</button>
+    <p class="hint" id="hint" aria-live="polite"></p>
   </form>
 </main>
 <script nonce="${nonce}">
