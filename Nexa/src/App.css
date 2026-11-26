@@ -1000,7 +1000,7 @@ code {
   z-index: -1;
 }
 
-/* Avatar: a mesma foto, nítida, recortada no círculo */
+/* Avatar: a montanhazinha desenhada (ícone original) */
 .hero_photo {
   position: relative;
   z-index: 1;
@@ -1008,9 +1008,19 @@ code {
   height: 5.5rem;
   flex-shrink: 0;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.35);
-  background: #1c2a33 url(/auth/login-bg.jpg) 52% 45% / 420% auto no-repeat;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  border: 2px solid var(--border-strong);
+  background:
+    linear-gradient(180deg, transparent 55%, #0b0d14 55%),
+    linear-gradient(180deg, #3a4150 0%, #12151d 100%);
+  overflow: hidden;
+}
+
+.hero_photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #d9dde6 0%, #4a5060 45%, #1a1d26 100%);
+  clip-path: polygon(0 80%, 30% 45%, 45% 55%, 62% 20%, 80% 50%, 100% 65%, 100% 100%, 0 100%);
 }
 
 .hero_text {
