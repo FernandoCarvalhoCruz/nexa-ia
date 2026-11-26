@@ -589,6 +589,10 @@ a.btn_ghost {
   gap: 0.5rem;
 }
 
+.paste_fields .field {
+  min-width: 0;
+}
+
 .country_field {
   flex: 0 0 auto;
   min-width: 170px;

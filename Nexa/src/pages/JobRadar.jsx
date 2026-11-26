@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useAdzuna } from '../hooks/useAdzuna'
 import { useJobAlerts } from '../hooks/useJobAlerts'
+import { JUNIOR_QUERY, isFocusMatch } from '../lib/jobFocus'
+import { safeUrl } from '../lib/safeUrl'
+
+const FOCUS_KEY = 'nexa.jobs.focus'
+const FOCUS = { query: JUNIOR_QUERY, match: isFocusMatch }
 
 // Job Radar — vagas do dia.
 // • LinkedIn, Indeed, Gupy, Glassdoor, Catho e InfoJobs não têm API pública de
@@ -20,7 +26,7 @@ const COUNTRIES = {
     flag: '🇦🇺',
     location: 'Sydney NSW',
     linkedinLocation: 'Sydney, New South Wales, Australia',
-    terms: 'React Developer, Python Developer, IT Support',
+    terms: '',
     remoteWord: 'remote',
     indeed: 'au.indeed.com',
     remoteRegions: /worldwide|anywhere|apac|asia.?pacific|australia|oceania|new zealand/,
@@ -31,7 +37,7 @@ const COUNTRIES = {
     flag: '🇳🇿',
     location: 'Auckland',
     linkedinLocation: 'Auckland, New Zealand',
-    terms: 'React Developer, Python Developer, IT Support',
+    terms: '',
     remoteWord: 'remote',
     indeed: 'nz.indeed.com',
     remoteRegions: /worldwide|anywhere|apac|asia.?pacific|new zealand|oceania|australia/,
@@ -42,7 +48,7 @@ const COUNTRIES = {
     flag: '🇧🇷',
     location: 'Brasil',
     linkedinLocation: 'Brasil',
-    terms: 'Desenvolvedor React, Python, Suporte Técnico',
+    terms: '',
     remoteWord: 'remoto',
     indeed: 'br.indeed.com',
     remoteRegions: /worldwide|anywhere|latam|americas|brazil|brasil|south america/,
@@ -53,7 +59,7 @@ const COUNTRIES = {
     flag: '🇬🇧',
     location: 'London',
     linkedinLocation: 'London, England, United Kingdom',
-    terms: 'React Developer, Python Developer, IT Support',
+    terms: '',
     remoteWord: 'remote',
     indeed: 'uk.indeed.com',
     remoteRegions: /worldwide|anywhere|europe|emea|uk|united kingdom/,
@@ -64,7 +70,7 @@ const COUNTRIES = {
     flag: '🇺🇸',
     location: 'United States',
     linkedinLocation: 'United States',
-    terms: 'React Developer, Python Developer, IT Support',
+    terms: '',
     remoteWord: 'remote',
     indeed: 'www.indeed.com',
     remoteRegions: /worldwide|anywhere|usa|united states|americas|north america/,
@@ -75,7 +81,7 @@ const COUNTRIES = {
     flag: '🇨🇦',
     location: 'Canada',
     linkedinLocation: 'Canada',
-    terms: 'React Developer, Python Developer, IT Support',
+    terms: '',
     remoteWord: 'remote',
     indeed: 'ca.indeed.com',
     remoteRegions: /worldwide|anywhere|canada|americas|north america/,
@@ -91,16 +97,26 @@ const defaultsFor = (code) => ({
 
 // Na Austrália/NZ o LinkedIn entende melhor "Sydney, New South Wales, Australia"
 const linkedinLoc = (c, location) => (location === c.location ? c.linkedinLocation : location)
-const withRemote = (c, term, remote) => (remote ? `${term} ${c.remoteWord}` : term)
+// Com o filtro Junior · Tech & Data: "junior <cargo>" (ou "junior IT" sem cargo)
+const withRemote = (c, term, remote, focus) => {
+  const pt = c.remoteWord === 'remoto'
+  let q = term || (focus ? (pt ? 'TI' : 'IT') : '')
+  if (focus) q = `${pt ? 'júnior' : 'junior'} ${q}`
+  return remote ? `${q} ${c.remoteWord}` : q
+}
+
+// LinkedIn: sem cargo digitado, busca vagas de tecnologia/dados (OR)
+const LINKEDIN_TECH = 'developer OR "data analyst" OR "IT support" OR software OR "data engineer"'
 
 const BOARDS = [
   {
     id: 'linkedin',
     name: 'LinkedIn',
     icon: 'bi-linkedin',
-    url: ({ c, term, location, remote }) =>
+    url: ({ c, term, location, remote, focus }) =>
       `https://www.linkedin.com/jobs/search/?${new URLSearchParams({
-        keywords: term,
+        keywords: term || (focus ? LINKEDIN_TECH : ''),
+        ...(focus ? { f_E: '1,2' } : {}),
         location: linkedinLoc(c, location),
         f_TPR: 'r86400',
         sortBy: 'DD',
@@ -112,9 +128,10 @@ const BOARDS = [
     id: 'linkedin_easy',
     name: 'LinkedIn Easy Apply',
     icon: 'bi-lightning-charge',
-    url: ({ c, term, location, remote }) =>
+    url: ({ c, term, location, remote, focus }) =>
       `https://www.linkedin.com/jobs/search/?${new URLSearchParams({
-        keywords: term,
+        keywords: term || (focus ? LINKEDIN_TECH : ''),
+        ...(focus ? { f_E: '1,2' } : {}),
         location: linkedinLoc(c, location),
         f_TPR: 'r86400',
         f_AL: 'true',
@@ -127,9 +144,9 @@ const BOARDS = [
     id: 'seek',
     name: 'Seek',
     icon: 'bi-binoculars',
-    url: ({ c, term, location, remote }) =>
+    url: ({ c, term, location, remote, focus }) =>
       `https://www.seek.com.au/jobs?${new URLSearchParams({
-        keywords: withRemote(c, term, remote),
+        keywords: withRemote(c, term, remote, focus),
         where: location,
         daterange: '1',
         sortmode: 'ListedDate'
@@ -140,9 +157,9 @@ const BOARDS = [
     id: 'seek_nz',
     name: 'Seek NZ',
     icon: 'bi-binoculars',
-    url: ({ c, term, location, remote }) =>
+    url: ({ c, term, location, remote, focus }) =>
       `https://www.seek.co.nz/jobs?${new URLSearchParams({
-        keywords: withRemote(c, term, remote),
+        keywords: withRemote(c, term, remote, focus),
         where: location,
         daterange: '1',
         sortmode: 'ListedDate'
@@ -153,9 +170,9 @@ const BOARDS = [
     id: 'indeed',
     name: 'Indeed',
     icon: 'bi-search',
-    url: ({ c, term, location, remote }) =>
+    url: ({ c, term, location, remote, focus }) =>
       `https://${c.indeed}/jobs?${new URLSearchParams({
-        q: withRemote(c, term, remote),
+        q: withRemote(c, term, remote, focus),
         l: remote ? '' : location,
         fromage: '1',
         sort: 'date'
@@ -166,9 +183,9 @@ const BOARDS = [
     id: 'jora',
     name: 'Jora',
     icon: 'bi-grid',
-    url: ({ c, term, location, remote }) =>
+    url: ({ c, term, location, remote, focus }) =>
       `https://au.jora.com/j?${new URLSearchParams({
-        q: withRemote(c, term, remote),
+        q: withRemote(c, term, remote, focus),
         l: location,
         sp: 'recent',
         a: '24h'
@@ -179,9 +196,9 @@ const BOARDS = [
     id: 'glassdoor_au',
     name: 'Glassdoor',
     icon: 'bi-door-open',
-    url: ({ c, term, remote }) =>
+    url: ({ c, term, remote, focus }) =>
       `https://www.glassdoor.com.au/Job/jobs.htm?${new URLSearchParams({
-        'sc.keyword': withRemote(c, term, remote)
+        'sc.keyword': withRemote(c, term, remote, focus)
       })}`,
     hint: 'With company reviews'
   },
@@ -327,13 +344,25 @@ function useRemotive(term, skillNames, country) {
   }, [term, skillNames, country, key])
 
   const current = state.key === key ? state : null
-  return { loading: !current, jobs: current?.jobs || [], error: current?.error }
+  return { loading: Boolean(term) && !current, jobs: current?.jobs || [], error: current?.error }
 }
+
+// Cargos que vinham preenchidos de fábrica — removidos de buscas já salvas
+const OLD_PRESETS = [
+  'React Developer, Python Developer, IT Support',
+  'Desenvolvedor React, Python, Suporte Técnico'
+]
 
 export default function JobRadar({ skills = [] }) {
   const [prefs, setPrefs] = useState(() => {
     const p = readJson(SEARCH_KEY, {})
-    return { country: COUNTRIES[p.country] ? p.country : 'AU', byCountry: p.byCountry || {} }
+    const byCountry = Object.fromEntries(
+      Object.entries(p.byCountry || {}).map(([code, s]) => [
+        code,
+        OLD_PRESETS.includes(s?.terms) ? { ...s, terms: '' } : s
+      ])
+    )
+    return { country: COUNTRIES[p.country] ? p.country : 'AU', byCountry }
   })
   const country = prefs.country
   const c = COUNTRIES[country]
@@ -349,10 +378,12 @@ export default function JobRadar({ skills = [] }) {
     setPrefs((p) => ({ ...p, country: code }))
     setDraft(next)
     setActiveTerm(0)
+    setPage(1)
   }
   const [tracked, setTracked] = useState(() => readJson(STORE_KEY, {})) // id -> { job, status, appliedOn }
   const [activeTerm, setActiveTerm] = useState(0)
-  const [tab, setTab] = useState('alerts')
+  const [tab, setTab] = useState('jobs')
+  const [page, setPage] = useState(1)
   const alerts = useJobAlerts()
   const [paste, setPaste] = useState({ url: '', title: '', company: '' })
 
@@ -365,16 +396,31 @@ export default function JobRadar({ skills = [] }) {
     [search.terms]
   )
   const term = terms[Math.min(activeTerm, terms.length - 1)] || ''
-  const feed = useRemotive(term, skills.map((s) => plain(s.name)).join('|'), country)
+  const skillNames = skills.map((s) => plain(s.name)).join('|')
+  const [focusOn, setFocusOn] = useState(() => readJson(FOCUS_KEY, true))
+  const focusFilter = (jobs) => (focusOn ? jobs.filter(isFocusMatch) : jobs)
+  const feedRaw = useRemotive(term, skillNames, country)
+  const feed = { ...feedRaw, jobs: focusFilter(feedRaw.jobs) }
+  const adzuna = useAdzuna({
+    country,
+    term,
+    location: search.location,
+    remote: search.remote,
+    skillNames,
+    page,
+    focus: focusOn ? FOCUS : null
+  })
 
   useEffect(() => writeJson(STORE_KEY, tracked), [tracked])
   useEffect(() => writeJson(SEARCH_KEY, prefs), [prefs])
+  useEffect(() => writeJson(FOCUS_KEY, focusOn), [focusOn])
 
   // Alertas: mostra os do país escolhido (LinkedIn não diz o país no link)
-  const alertJobs = alerts.jobs.filter((j) => !j.country || j.country === country)
-  const alertsOther = alerts.jobs.length - alertJobs.length
+  const alertsInCountry = alerts.jobs.filter((j) => !j.country || j.country === country)
+  const alertJobs = focusFilter(alertsInCountry)
+  const alertsOther = alerts.jobs.length - alertsInCountry.length
   const boards = c.boards.map((id) => BOARDS.find((b) => b.id === id))
-  const boardArgs = { c, term, location: search.location, remote: search.remote }
+  const boardArgs = { c, term, location: search.location, remote: search.remote, focus: focusOn }
 
   const all = Object.values(tracked)
   const appliedToday = all.filter((t) => t.status === 'applied' && t.appliedOn === today()).length
@@ -401,7 +447,9 @@ export default function JobRadar({ skills = [] }) {
   }
 
   function apply(job) {
-    window.open(job.url, '_blank', 'noopener')
+    const url = safeUrl(job.url)
+    if (!url) return
+    window.open(url, '_blank', 'noopener,noreferrer')
     if (tracked[job.id]?.status !== 'applied') setStatus(job, 'applied')
   }
 
@@ -409,6 +457,7 @@ export default function JobRadar({ skills = [] }) {
     e.preventDefault()
     setSearch(draft)
     setActiveTerm(0)
+    setPage(1)
   }
 
   function addPasted(e) {
@@ -442,7 +491,13 @@ export default function JobRadar({ skills = [] }) {
 
   const trackedList = all.sort((a, b) => (a.status === b.status ? 0 : a.status === 'saved' ? -1 : 1))
   const list =
-    tab === 'alerts' ? alertJobs : tab === 'feed' ? feed.jobs : trackedList.map((t) => t.job)
+    tab === 'jobs'
+      ? adzuna.jobs
+      : tab === 'alerts'
+        ? alertJobs
+        : tab === 'feed'
+          ? feed.jobs
+          : trackedList.map((t) => t.job)
   const linkedinAlertUrl = BOARDS[0].url(boardArgs)
 
   return (
@@ -482,7 +537,12 @@ export default function JobRadar({ skills = [] }) {
         </article>
 
         {[
-          { label: 'In the feed', value: feed.jobs.length, icon: 'bi-radar', tone: 'blue' },
+          {
+            label: `Jobs in ${c.name}`,
+            value: adzuna.count.toLocaleString('en'),
+            icon: 'bi-radar',
+            tone: 'blue'
+          },
           { label: 'Saved', value: saved, icon: 'bi-bookmark', tone: 'purple' },
           { label: 'Applied (total)', value: appliedTotal, icon: 'bi-send-check', tone: 'green' },
           { label: 'Applied today', value: appliedToday, icon: 'bi-calendar-check', tone: 'orange' }
@@ -526,13 +586,16 @@ export default function JobRadar({ skills = [] }) {
             aria-label='Location'
           />
         </label>
-        <label className='toggle'>
+        <label className='toggle' title='Only junior / graduate / intern jobs in tech or data'>
           <input
             type='checkbox'
-            checked={draft.remote}
-            onChange={(e) => setDraft({ ...draft, remote: e.target.checked })}
+            checked={focusOn}
+            onChange={(e) => {
+              setFocusOn(e.target.checked)
+              setPage(1)
+            }}
           />
-          Remote only
+          Junior · Tech & Data
         </label>
         <button className='btn_primary' type='submit'>
           <i className='bi bi-radar'></i> Search
@@ -555,7 +618,10 @@ export default function JobRadar({ skills = [] }) {
                   type='button'
                   key={t}
                   className={t === term ? 'active' : ''}
-                  onClick={() => setActiveTerm(i)}
+                  onClick={() => {
+                    setActiveTerm(i)
+                    setPage(1)
+                  }}
                 >
                   {t}
                 </button>
@@ -616,6 +682,10 @@ export default function JobRadar({ skills = [] }) {
       </section>
 
       <div className='currency_switch job_tabs'>
+        <button className={tab === 'jobs' ? 'active' : ''} onClick={() => setTab('jobs')}>
+          <i className='bi bi-radar'></i> Jobs in {c.name}
+          {adzuna.count > 0 ? ` (${adzuna.count.toLocaleString('en')})` : ''}
+        </button>
         <button className={tab === 'alerts' ? 'active' : ''} onClick={() => setTab('alerts')}>
           <i className='bi bi-envelope'></i> From your alerts ({alertJobs.length})
         </button>
@@ -662,7 +732,7 @@ export default function JobRadar({ skills = [] }) {
                 <li>
                   Open your{' '}
                   <a href={linkedinAlertUrl} target='_blank' rel='noreferrer'>
-                    LinkedIn search for “{term}”
+                    {term ? `LinkedIn search for “${term}”` : 'LinkedIn job search'}
                   </a>
                   .
                 </li>
@@ -685,10 +755,73 @@ export default function JobRadar({ skills = [] }) {
         </section>
       )}
 
+      {tab === 'jobs' && (
+        <section className='panel alerts_info'>
+          {!adzuna.configured ? (
+            <div className='alerts_help'>
+              <h4>Connect Adzuna to see real jobs here</h4>
+              <ol className='steps'>
+                <li>
+                  Create a free account at{' '}
+                  <a href='https://developer.adzuna.com/signup' target='_blank' rel='noreferrer'>
+                    developer.adzuna.com
+                  </a>
+                  .
+                </li>
+                <li>
+                  Copy your <strong>Application ID</strong> and <strong>Application Key</strong>.
+                </li>
+                <li>
+                  Add them to <code>.env.local</code> as <code>ADZUNA_APP_ID=…</code> and{' '}
+                  <code>ADZUNA_APP_KEY=…</code>, then restart the server.
+                </li>
+              </ol>
+            </div>
+          ) : (
+            <div className='alerts_row'>
+              <p className='muted small'>
+                <i className='bi bi-radar blue'></i>{' '}
+                {adzuna.loading
+                  ? 'Searching jobs…'
+                  : adzuna.error
+                    ? ''
+                    : `${focusOn ? 'Junior tech & data jobs' : 'Jobs'} ${term ? `for “${term}” ` : ''}in ${
+                        search.remote ? c.name + ' (remote)' : search.location
+                      } · ${adzuna.jobs.length} on this page${
+                        adzuna.hidden ? ` (${adzuna.hidden} non-tech or senior hidden)` : ''
+                      } · last 14 days · newest first · via Adzuna`}
+              </p>
+              {adzuna.count > 50 && (
+                <div className='job_actions'>
+                  <button className='btn_ghost' disabled={page === 1} onClick={() => setPage((p) => p - 1)}>
+                    <i className='bi bi-chevron-left'></i>
+                  </button>
+                  <span className='muted small'>Page {page}</span>
+                  <button
+                    className='btn_ghost'
+                    disabled={page * 50 >= adzuna.count}
+                    onClick={() => setPage((p) => p + 1)}
+                  >
+                    <i className='bi bi-chevron-right'></i>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+          {adzuna.error && <p className='error_text'>{adzuna.error}</p>}
+        </section>
+      )}
+
       <section className='jobs'>
+        {tab === 'jobs' && adzuna.configured && !adzuna.loading && !adzuna.error && list.length === 0 && (
+          <p className='muted'>No jobs found. Try another role or location.</p>
+        )}
         {tab === 'feed' && feed.loading && <p className='muted'>Looking for remote jobs…</p>}
         {tab === 'feed' && feed.error && <p className='error_text'>{feed.error}</p>}
-        {tab === 'feed' && !feed.loading && !feed.error && list.length === 0 && (
+        {tab === 'feed' && !term && (
+          <p className='muted'>Type a role in the search above to see remote jobs.</p>
+        )}
+        {tab === 'feed' && term && !feed.loading && !feed.error && list.length === 0 && (
           <p className='muted'>
             No remote jobs open to {c.name} for “{term}” right now. Try the job boards above.
           </p>

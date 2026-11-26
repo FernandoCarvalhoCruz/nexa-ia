@@ -124,6 +124,15 @@ function App() {
           <i className='bi bi-gear'></i>
           <span>Settings</span>
         </button>
+        {/* Sair (só existe no Cloudflare; no `npm run dev` não há login) */}
+        {import.meta.env.PROD && (
+          <form method='post' action='/logout'>
+            <button className='settings' type='submit'>
+              <i className='bi bi-box-arrow-right'></i>
+              <span>Sign out</span>
+            </button>
+          </form>
+        )}
       </aside>
 
       {/* ---------- Main ---------- */}

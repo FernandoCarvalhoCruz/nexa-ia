@@ -47,6 +47,34 @@ mesmas variáveis em **Settings → Environment variables** antes do build.
 O `.env.local` já está no `.gitignore`. O login fica salvo só durante a sessão
 do navegador (cerca de 1 hora); depois disso é só conectar de novo.
 
+## Login e publicação no Cloudflare Pages
+
+O login roda **no servidor** (`functions/_middleware.js`): sem sessão válida o
+Cloudflare não entrega nada do app — nem o HTML, nem o JavaScript, nem `/api`.
+No `npm run dev` (Vite) não há login; ele é só para uso local.
+
+1. Gere a senha e a chave de sessão (a senha não aparece na tela nem é salva):
+
+   ```powershell
+   npm run auth:setup
+   ```
+
+2. No Cloudflare: **Workers & Pages → seu projeto → Settings → Variables and
+   Secrets**, adicione como **Secret** (não "Text"):
+   `AUTH_USERNAME`, `AUTH_PASSWORD_HASH`, `SESSION_SECRET` e, se usar o Job
+   Radar, `ADZUNA_APP_ID` e `ADZUNA_APP_KEY`.
+3. Crie um KV (**Storage & Databases → KV → Create**) e ligue ao projeto em
+   **Settings → Bindings → KV namespace** com o nome `LOGIN_LIMITS`.
+4. Build: comando `npm run build`, pasta de saída `dist`.
+5. No Google Cloud, adicione o domínio do site em *Origens JavaScript
+   autorizadas* do Client ID.
+6. Recomendado: em **Security → WAF → Rate limiting rules**, crie uma regra
+   para `/login` (ex.: 10 requisições/minuto por IP → Block).
+
+Para sair de todos os dispositivos de uma vez, troque o `SESSION_SECRET`.
+Teste local igual ao Cloudflare: copie `.dev.vars.example` para `.dev.vars`,
+preencha e rode `npm run pages:dev` (abre em <http://localhost:8788>).
+
 ## Privacidade
 
 Variáveis `VITE_` são incorporadas ao JavaScript do build e podem ser vistas

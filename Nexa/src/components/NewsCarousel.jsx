@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { NEWS_TOPICS, timeAgo, useMarketNews } from '../hooks/useMarketNews'
+import { safeUrl } from '../lib/safeUrl'
 
 const AUTO_MS = 6000
 
@@ -85,7 +86,7 @@ export default function NewsCarousel() {
             <a
               className='news_card'
               key={`${n.topic.id}-${n.id}`}
-              href={n.link}
+              href={safeUrl(n.link) || undefined}
               target='_blank'
               rel='noreferrer'
             >

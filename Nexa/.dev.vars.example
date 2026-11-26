@@ -1,0 +1,11 @@
+# Modelo para testar o login localmente com:  npm run pages:dev
+# Copie para .dev.vars (que está no .gitignore) e gere os valores com:  npm run auth:setup
+# Em produção esses valores são SEGREDOS no Cloudflare — nunca em arquivos.
+
+AUTH_USERNAME=
+AUTH_PASSWORD_HASH=
+SESSION_SECRET=
+
+# Opcional (vagas no Job Radar)
+ADZUNA_APP_ID=
+ADZUNA_APP_KEY=
