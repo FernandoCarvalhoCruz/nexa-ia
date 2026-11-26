@@ -1,0 +1,16 @@
+node_modules/
+dist/
+dist-ssr/
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+.wrangler/
+.claude/
+*.local
+*.log
+.DS_Store
+
+# Protótipo local com exemplos antigos
+Nexa/teste.html
