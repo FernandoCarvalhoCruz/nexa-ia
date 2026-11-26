@@ -53,9 +53,19 @@ function page(message, status = 200, extraHeaders = {}) {
   return secure(res, { nonce })
 }
 
-function redirect(to, extraHeaders = {}) {
-  return secure(new Response(null, { status: 303, headers: { Location: to, ...extraHeaders } }))
+function redirect(to, extraHeaders = {}, cookies = []) {
+  const res = new Response(null, { status: 303, headers: { Location: to, ...extraHeaders } })
+  for (const c of cookies) res.headers.append('Set-Cookie', c)
+  return secure(res)
 }
+
+// Aviso de uso único ("você saiu", "sessão expirou") num cookie curto, em vez
+// de ?m=... na URL — assim o aviso não aparece de novo ao recarregar nem para
+// quem abre um link salvo sem nunca ter entrado.
+const FLASH = '__Host-nexa_flash'
+const FLASH_VALUES = ['bye', 'expired']
+const flashCookie = (v) => `${FLASH}=${v}; Path=/; Max-Age=60; HttpOnly; Secure; SameSite=Strict`
+const clearFlash = () => `${FLASH}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict`
 
 function plain(status, text) {
   return secure(
@@ -168,28 +178,32 @@ export async function onRequest(context) {
     // Já logado? vai direto para o app
     const s = await readSession(env.SESSION_SECRET, getCookie(request, COOKIE))
     if (s) return redirect('/')
-    const msg = url.searchParams.get('m')
-    return page(['bye', 'expired'].includes(msg) ? msg : '')
+    // Aviso só se veio o cookie de uso único; ele é apagado nesta mesma resposta
+    const flash = getCookie(request, FLASH)
+    const res = page(FLASH_VALUES.includes(flash) ? flash : '')
+    if (flash !== null) res.headers.append('Set-Cookie', clearFlash())
+    return res
   }
 
   if (url.pathname === '/logout') {
     if (method !== 'POST') return plain(405, 'Method Not Allowed')
     if (!sameOrigin(request, url)) return plain(403, 'Forbidden')
-    return redirect('/login?m=bye', { 'Set-Cookie': clearCookie() })
+    return redirect('/login', {}, [clearCookie(), flashCookie('bye')])
   }
 
   // ---- todo o resto exige sessão ----
   const session = await readSession(env.SESSION_SECRET, getCookie(request, COOKIE))
   if (!session) {
     const hadCookie = Boolean(getCookie(request, COOKIE))
-    const extra = hadCookie ? { 'Set-Cookie': clearCookie() } : {}
     const wantsHtml =
       (method === 'GET' || method === 'HEAD') &&
       !url.pathname.startsWith('/api/') &&
       (request.headers.get('Accept') || '').includes('text/html')
-    if (wantsHtml) return redirect(hadCookie ? '/login?m=expired' : '/login', extra)
+    if (wantsHtml) {
+      return redirect('/login', {}, hadCookie ? [clearCookie(), flashCookie('expired')] : [])
+    }
     const res = plain(401, 'Unauthorized')
-    for (const [k, v] of Object.entries(extra)) res.headers.set(k, v)
+    if (hadCookie) res.headers.append('Set-Cookie', clearCookie())
     return res
   }
 
