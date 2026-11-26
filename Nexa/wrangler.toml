@@ -1,0 +1,14 @@
+# Configuração do Cloudflare Pages (projeto "nexa").
+# Os SEGREDOS (senha, chaves) não ficam aqui: são cadastrados com
+#   npm run auth:setup -- --project nexa
+# ou em Pages → Settings → Variables and Secrets.
+
+name = "nexa"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-11-23"
+
+# Contador de tentativas de login erradas (bloqueio de força bruta).
+# O id não é segredo: só identifica o KV dentro da sua conta.
+[[kv_namespaces]]
+binding = "LOGIN_LIMITS"
+id = "d2d4a9981bd249e89ed9c9b8d58b02d6"

@@ -9,7 +9,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "auth:setup": "node scripts/setup-auth.mjs",
-    "pages:dev": "vite build && wrangler pages dev dist --kv LOGIN_LIMITS --port 8788 --compatibility-date=2026-11-23",
+    "pages:dev": "vite build && wrangler pages dev --port 8788",
+    "deploy": "vite build && wrangler pages deploy --project-name nexa --branch main",
     "audit": "npm audit --omit=dev"
   },
   "dependencies": {
