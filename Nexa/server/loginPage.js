@@ -8,6 +8,8 @@
 // Script e CSS inline usam um "nonce" sorteado a cada resposta (exigido pelo CSP).
 
 export const LOGIN_BG = '/auth/login-bg.jpg'
+// Arquivos que podem abrir SEM login (só imagens da tela de login e o ícone)
+export const PUBLIC_FILES = new Set([LOGIN_BG, '/auth/icon-32.png', '/auth/icon-192.png'])
 
 const MESSAGES = {
   invalid: 'Invalid username or password.',
@@ -26,7 +28,9 @@ export function loginPage({ nonce, message = '' }) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Nexa · Login</title>
+<title>NEXA · Login</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/auth/icon-32.png">
+<link rel="apple-touch-icon" href="/auth/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap">

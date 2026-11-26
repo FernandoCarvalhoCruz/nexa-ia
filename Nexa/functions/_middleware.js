@@ -22,7 +22,7 @@ import {
   verifyPassword
 } from '../server/auth.js'
 import { secure } from '../server/headers.js'
-import { LOGIN_BG, loginPage } from '../server/loginPage.js'
+import { PUBLIC_FILES, loginPage } from '../server/loginPage.js'
 
 const USER_RE = /^[A-Za-z0-9._@-]{1,64}$/
 const MAX_BODY = 2048
@@ -158,8 +158,8 @@ export async function onRequest(context) {
   }
 
   // ---- rotas públicas ----
-  // Só a imagem de fundo da tela de login (caminho exato, só leitura)
-  if (url.pathname === LOGIN_BG) {
+  // Só o fundo da tela de login e o ícone do site (caminhos exatos, só leitura)
+  if (PUBLIC_FILES.has(url.pathname)) {
     if (method !== 'GET' && method !== 'HEAD') return plain(405, 'Method Not Allowed')
     const res = await next()
     return secure(res, { cache: res.status === 200 ? 'public, max-age=86400' : 'no-store' })
