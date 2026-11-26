@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import NewsCarousel from '../components/NewsCarousel'
+import { useBibleVerse } from '../hooks/useBibleVerse'
 import { useCurrency } from '../hooks/useCurrency'
 import { usePortfolio } from '../hooks/usePortfolio'
 import { useGmail } from '../hooks/useGmail'
@@ -100,6 +101,7 @@ export default function Dashboard({ user, skills, onNavigate }) {
   const tasksTotal = 0
   const tasksDone = 0
   const homeSkills = skills.filter((s) => s.showOnHome).slice(0, 4)
+  const verse = useBibleVerse()
 
   return (
     <>
@@ -114,11 +116,10 @@ export default function Dashboard({ user, skills, onNavigate }) {
           <p className='hero_date'>{formatLongDate(now)}</p>
           <p className='hero_sub'>Here's what matters today.</p>
         </div>
-        <blockquote className='hero_quote'>
-          “Discipline today,
-          <br />
-          freedom tomorrow.”
-          <cite>– Nexa</cite>
+        <blockquote className='hero_quote' title='Changes every hour'>
+          <i className='bi bi-book hero_quote_icon' aria-hidden='true'></i>
+          <p>“{verse.text}”</p>
+          <cite>– {verse.reference}</cite>
         </blockquote>
       </section>
 

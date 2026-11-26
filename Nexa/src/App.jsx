@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import logo from './assets/logo.png'
 import ia from './assets/Ia.png'
+import Notifications from './components/Notifications'
 import { useSkills } from './hooks/useSkills'
 import CalendarPage from './pages/CalendarPage'
 import ComingSoon from './pages/ComingSoon'
@@ -164,15 +165,7 @@ function App() {
           </ul>
 
           <div className='top_actions'>
-            <label className='search'>
-              <i className='bi bi-search'></i>
-              <input type='text' placeholder='Search anything...' />
-              <kbd>⌘ K</kbd>
-            </label>
-            <button className='bell'>
-              <i className='bi bi-bell'></i>
-              <span className='dot'></span>
-            </button>
+            <Notifications onNavigate={navigate} />
             <div className='avatar'>{USER[0]}</div>
           </div>
         </header>

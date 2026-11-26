@@ -18,7 +18,8 @@ const APP_CSP = [
       'https://docs.google.com',
       'https://api.coingecko.com',
       'https://api.frankfurter.dev',
-      'https://remotive.com'
+      'https://remotive.com',
+      'https://bible-api.com'
     ].join(' '),
   'frame-src https://accounts.google.com',
   "object-src 'none'",
